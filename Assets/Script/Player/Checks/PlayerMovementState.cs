@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class PlayerMovementState : MonoBehaviour
@@ -25,6 +26,15 @@ public class PlayerMovementState : MonoBehaviour
 
     private float idleDelayTimer = 0f;
 
+    private const string idleAnim = "PlayerIdle";
+    private const string runAnim = "PlayerRun";
+    private const string jumpAnim = "PlayerJump";
+    private const string fallAnim = "PlayerFall";
+    private const string attackAnim = "PlayerAttack";
+    private const string hurtAnim = "PlayerHurt";
+    private const string deathAnim = "PlayerDeath";
+    public static Action<MoveState> OnPlayerMoveStateChanged;
+
     private void Update()
     {
         Vector2 vel = rigidBody.linearVelocity;
@@ -34,25 +44,6 @@ public class PlayerMovementState : MonoBehaviour
         if (Mathf.Abs(vel.y) < 0.05f) vel.y = 0f;
 
         float moveX = Mathf.Abs(vel.x);
-
-        // -------------------- PRIORITY STATES --------------------
-        if (CurrentMoveState == MoveState.Death)
-        {
-            SetAnimatorBools(death: true);
-            return;
-        }
-
-        if (CurrentMoveState == MoveState.Hurt)
-        {
-            SetAnimatorBools(hurt: true);
-            return;
-        }
-
-        if (CurrentMoveState == MoveState.Attack)
-        {
-            SetAnimatorBools(attack: true);
-            return;
-        }
 
         // -------------------- MOVEMENT STATES --------------------
         if (vel.y > 0.1f)
@@ -83,56 +74,32 @@ public class PlayerMovementState : MonoBehaviour
     {
         if (moveState == CurrentMoveState) return;
 
-        Debug.Log($"[PlayerMovementState] {CurrentMoveState} -> {moveState}");
-        CurrentMoveState = moveState;
-
-        // Update Animator parameters
         switch (moveState)
         {
             case MoveState.Idle:
-                SetAnimatorBools(idle: true);
+                animator.Play(idleAnim);
                 break;
             case MoveState.Run:
-                SetAnimatorBools(run: true);
+                animator.Play(runAnim);
                 break;
             case MoveState.Jump:
-                SetAnimatorBools(jump: true);
+                animator.Play(jumpAnim);
                 break;
             case MoveState.Fall:
-                SetAnimatorBools(fall: true);
+                animator.Play(fallAnim);
                 break;
             case MoveState.Attack:
-                SetAnimatorBools(attack: true);
+                animator.Play(attackAnim);
                 break;
             case MoveState.Hurt:
-                SetAnimatorBools(hurt: true);
+                animator.Play(hurtAnim);
                 break;
             case MoveState.Death:
-                SetAnimatorBools(death: true);
+                animator.Play(deathAnim);
                 break;
         }
-    }
 
-    /// <summary>
-    /// Sets the Animator booleans. Only one state should be active at a time.
-    /// </summary>
-    private void SetAnimatorBools(
-        bool idle = false,
-        bool run = false,
-        bool jump = false,
-        bool fall = false,
-        bool attack = false,
-        bool hurt = false,
-        bool death = false)
-    {
-        animator.SetBool("IsIdle", idle);
-        animator.SetBool("IsRunning", run);
-        animator.SetBool("IsJumping", jump);
-        animator.SetBool("IsFalling", fall);
-        animator.SetBool("IsAttacking", attack);
-        animator.SetBool("IsHurt", hurt);
-        animator.SetBool("IsDead", death);
-
-        Debug.Log($"[Animator] Idle:{idle} Run:{run} Jump:{jump} Fall:{fall} Attack:{attack} Hurt:{hurt} Death:{death}");
+        OnPlayerMoveStateChanged?.Invoke(moveState);
+        CurrentMoveState = moveState;
     }
 }
